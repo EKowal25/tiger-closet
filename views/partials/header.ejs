@@ -17,6 +17,7 @@
       <a href="/swaps" class="<%= path === '/swaps' ? 'on' : '' %>">Swap</a>
       <a href="/dresses/new" class="<%= path === '/dresses/new' ? 'on' : '' %>">Post a dress</a>
       <a href="/closet" class="<%= path === '/closet' ? 'on' : '' %>">My closet</a>
+      <a href="/about" class="<%= path === '/about' ? 'on' : '' %>">About</a>
       <a href="/profile" class="<%= path === '/profile' ? 'on' : '' %>">Profile</a>
       <% if (isAdmin) { %><a href="/admin" class="<%= path.startsWith('/admin') ? 'on' : '' %>">Admin</a><% } %>
       <form method="post" action="/logout" class="inline">

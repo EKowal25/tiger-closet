@@ -324,3 +324,20 @@ a.tile:hover { transform: translate(-3px, -3px) rotate(-.6deg); box-shadow: var(
 /* payment note */
 .paynote { background: var(--butter, var(--soft)); color: #111; border: 2px solid var(--line); border-radius: 12px; padding: 9px 13px; font-size: 14px; margin: 8px 0 0; text-transform: none; letter-spacing: 0; font-weight: 500; }
 .paynote a { color: #111; }
+
+/* agreement & about */
+.terms h3 { margin: 1.4rem 0 .3rem; font-size: 1.15rem; }
+.terms p, .terms li { font-size: 15px; }
+.terms ul { padding-left: 20px; margin: 6px 0; }
+.terms li { margin: 4px 0; }
+.terms-scroll { max-height: 420px; overflow-y: auto; border: 2px solid var(--line); border-radius: 12px; padding: 4px 18px 14px; margin: 14px 0 18px; background: var(--bg); }
+.agree-box { background: var(--soft); border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.agree-box p { margin: 0 0 10px; font-size: 14px; }
+.foot a { color: inherit; text-decoration-color: var(--accent); }
+.about .lede-sm { font-size: 1.1rem; color: var(--muted); }
+.howto { padding-left: 22px; }
+.howto li { margin: 8px 0; }
+.conditions td { white-space: normal; }
+.admins { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 14px; }
+.admin-card { display: flex; flex-direction: column; gap: 2px; border: 2.5px solid var(--line); border-radius: 14px; padding: 12px 16px; background: var(--lime); color: #111; box-shadow: var(--shadow); min-width: 220px; }
+.admin-card a { color: #111; }

@@ -15,6 +15,10 @@
       <label class="check"><input type="checkbox" name="notify_email" <%= notify ? 'checked' : '' %>> <span>Yes, email me when someone requests my dresses, makes a trade offer, or answers my requests.</span></label>
       <small class="muted">This is optional. Uncheck it to opt out. You can turn emails on or off anytime in your Profile settings.</small>
     </fieldset>
+    <div class="agree-box">
+      <p><strong>User Agreement in short:</strong> return dresses on time and in the same condition; owners return deposits within 3 days; if a dress is damaged, lost or not returned, the borrower repairs it, replaces it, or loses the deposit.</p>
+      <label class="check"><input type="checkbox" name="agree_terms" required> <span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener">User Agreement</a>.</span></label>
+    </div>
     <button class="btn big">Create account</button>
   </form>
   <p class="links">Already have an account? <a href="/login?next=<%= encodeURIComponent(next) %>">Log in</a></p>

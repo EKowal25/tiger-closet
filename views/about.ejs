@@ -1,0 +1,48 @@
+<%- include('partials/header') %>
+<section class="card about" style="max-width: 820px; margin: 24px auto;">
+  <h1>About Tiger Closet</h1>
+  <p class="lede-sm">Tiger Closet lets Princeton students lend, borrow, swap and trade formal dresses, so everyone has something to wear for formals, Lawnparties and everything in between, without buying a new dress every time.</p>
+
+  <h2>How it works</h2>
+  <ol class="howto">
+    <li><strong>Sign up</strong> with your @princeton.edu email and add your name. You can also add a phone number and Venmo username, which are only shared after you agree to a deal.</li>
+    <li><strong>Post your dresses</strong> with up to 6 photos, the size, length, condition and the events they suit. We estimate the dress's value and suggest a deposit and rental price, which you can change.</li>
+    <li><strong>Choose how people can borrow it:</strong> a refundable deposit, a rental fee, an agreement to dry clean it, a temporary swap, or free for friends. You can also mark it <em>Up for trade</em> to swap it for keeps.</li>
+    <li><strong>Browse and request.</strong> Filter by size, length, event or terms. When you request a dress, pick your dates and your terms.</li>
+    <li><strong>Accept, decline or counter.</strong> Owners can accept a request, decline it, or send a counter offer with different terms or dates.</li>
+    <li><strong>Meet up and pay.</strong> Once a request is accepted, you both see each other's contact info. Deposits and rental fees are paid directly by Zelle or Venmo.</li>
+    <li><strong>Return it and leave a review.</strong> Return the dress on time and in the same condition, and the owner returns your deposit. Then rate each other.</li>
+  </ol>
+  <p>Your requests, offers and listings are all in <a href="/closet">My closet</a>. If you turn on email notifications, we'll email you when something needs your attention.</p>
+
+  <h2>Dress conditions</h2>
+  <p>Owners pick one of these when they post a dress. Borrowers should return it in the same condition.</p>
+  <table class="admintable conditions">
+    <tr><th>Condition</th><th>What it means</th></tr>
+    <tr><td><strong>New with tags</strong></td><td>Never worn, tags still on.</td></tr>
+    <tr><td><strong>Like new (worn once)</strong></td><td>Worn once, no visible signs of wear.</td></tr>
+    <tr><td><strong>Excellent</strong></td><td>Worn a few times, still looks great up close.</td></tr>
+    <tr><td><strong>Good</strong></td><td>Light wear, such as a little pilling or a faint mark, mentioned in the description.</td></tr>
+    <tr><td><strong>Fair</strong></td><td>Visible wear or a small flaw, described in the listing.</td></tr>
+  </table>
+
+  <h2>The rules in short</h2>
+  <ul>
+    <li><strong>Return dresses on time</strong> and in the same condition. If you agreed to dry clean it, do that before returning it.</li>
+    <li><strong>Return deposits within 3 days</strong> of getting the dress back in the same condition.</li>
+    <li><strong>If a dress is damaged, lost or not returned,</strong> the borrower repairs it, replaces it, or loses the deposit.</li>
+    <li><strong>Be honest</strong> in your listings and reviews.</li>
+  </ul>
+  <p>The full rules are in the <a href="/terms">User Agreement</a>, which everyone agrees to when they sign up.</p>
+
+  <h2>Questions or problems?</h2>
+  <p>Tiger Closet is run by:</p>
+  <div class="admins">
+    <% admins.forEach(a => { %>
+      <div class="admin-card"><strong><%= a.name || 'Tiger Closet admin' %></strong><a href="mailto:<%= a.email %>"><%= a.email %></a></div>
+    <% }) %>
+  </div>
+  <p>Email either of us with questions. If something goes wrong with a borrow, swap or trade, use <strong>Report a problem</strong> on that deal in My closet. Reports are private and come straight to us.</p>
+  <p class="muted">Tiger Closet is a student project and is not run by or affiliated with Princeton University.</p>
+</section>
+<%- include('partials/footer') %>
