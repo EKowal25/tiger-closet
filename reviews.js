@@ -182,4 +182,4 @@ function mount(app, { requireAuth, checkCsrf, flash, clean, toInt, notify, attac
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-module.exports = { mount, ratingFor, isAdmin, REASONS };
+module.exports = { mount, ratingFor, isAdmin, REASONS, ADMIN_EMAILS };

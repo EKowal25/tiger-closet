@@ -25,7 +25,7 @@ async function checkPassword(pw, stored) {
 
 const hashCode = (code) => crypto.createHmac('sha256', process.env.SESSION_SECRET || 'dev-only-secret').update(code).digest('hex');
 
-module.exports = function mountAuth(app, { checkCsrf, flash, safeNext, clean, BASE_URL, ALLOWED_DOMAIN }) {
+module.exports = function mountAuth(app, { checkCsrf, flash, safeNext, clean, BASE_URL, ALLOWED_DOMAIN, TERMS_VERSION }) {
   const emailRe = new RegExp(`^[a-z0-9._-]+@${ALLOWED_DOMAIN.replace(/\./g, '\\.')}$`);
   const normEmail = (v) => clean(v, 120).toLowerCase();
   const render = (res, view, title, extra = {}) => res.render(view, { title, domain: ALLOWED_DOMAIN, emailEnabled: mail.enabled, verifyRequired: mail.verifyRequired, ...extra });
@@ -80,15 +80,17 @@ module.exports = function mountAuth(app, { checkCsrf, flash, safeNext, clean, BA
     if (!emailRe.test(email)) return again(`Please use your @${ALLOWED_DOMAIN} school email.`);
     if (pw.length < 8 || pw.length > 200) return again('Your password needs at least 8 characters.');
     if (pw !== req.body.confirm) return again("Those passwords don't match.");
+    if (!req.body.agree_terms) return again('Please read and agree to the User Agreement to create an account.');
 
     const existing = await db.one('SELECT id FROM users WHERE email = $1', [email]);
     if (existing) return again('There is already an account with that email. Try logging in instead.');
     const netid = email.split('@')[0];
     const user = await db.one(
-      `INSERT INTO users (netid, email, password_hash, notify_email) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (netid) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, notify_email = EXCLUDED.notify_email
+      `INSERT INTO users (netid, email, password_hash, notify_email, terms_version, terms_agreed_at) VALUES ($1, $2, $3, $4, $5, now())
+       ON CONFLICT (netid) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, notify_email = EXCLUDED.notify_email,
+         terms_version = EXCLUDED.terms_version, terms_agreed_at = EXCLUDED.terms_agreed_at
          WHERE users.password_hash IS NULL
-       RETURNING *`, [netid, email, await hashPassword(pw), notify]);
+       RETURNING *`, [netid, email, await hashPassword(pw), notify, TERMS_VERSION]);
     if (!user) return again('There is already an account with that email. Try logging in instead.');
     startSession(req, user);
     if (mail.verifyRequired) {

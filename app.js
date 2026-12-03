@@ -25,6 +25,8 @@ if (IS_PROD && !process.env.SESSION_SECRET) {
 
 const SIZES = ['00', '0', '2', '4', '6', '8', '10', '12', '14', '16', '18+', 'XS', 'S', 'M', 'L', 'XL'];
 const LENGTHS = ['Mini', 'Knee', 'Midi', 'Tea', 'Floor-length'];
+// Bump this when the User Agreement changes; everyone is asked to agree again at their next visit.
+const TERMS_VERSION = '2026-12-03';
 const EVENTS = ['Formal / black tie', 'Semi-formal', 'Eating club formal', 'Lawnparties', 'Date night / dinner', 'Wedding guest', 'Graduation / Reunions', 'Themed party', 'Cocktail party'];
 const COLLEGES = ['Butler', 'Forbes', 'Mathey', 'New College West', 'Rockefeller', 'Whitman', 'Yeh', 'Upperclass / Independent', 'Grad'];
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic' };
@@ -74,6 +76,7 @@ app.use(async (req, res, next) => {
   res.locals.photoUrl = (p) => `/photos/${p.key}`;
   res.locals.CONDITIONS = pricing.CONDITIONS;
   res.locals.EVENTS = await allEvents();
+  res.locals.TERMS_VERSION = TERMS_VERSION;
   res.locals.isAdmin = reviews.isAdmin(req.user);
   res.locals.stars = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
   next();
@@ -90,6 +93,7 @@ function go(req, res, url) {
 function requireAuth(req, res, next) {
   if (!req.user) return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
   if (mail.verifyRequired && !req.user.email_verified) return res.redirect('/verify');
+  if (req.user.terms_version !== TERMS_VERSION) return res.redirect('/agree?next=' + encodeURIComponent(req.originalUrl));
   if (!req.user.name && !req.path.startsWith('/profile')) return res.redirect('/profile?welcome=1');
   next();
 }
@@ -136,7 +140,7 @@ const notify = makeNotify(BASE_URL);
 const who = (u) => (u && u.name) || 'Someone';
 
 // ---------- auth ----------
-mountAuth(app, { checkCsrf, flash, safeNext, clean, BASE_URL, ALLOWED_DOMAIN });
+mountAuth(app, { checkCsrf, flash, safeNext, clean, BASE_URL, ALLOWED_DOMAIN, TERMS_VERSION });
 
 app.post('/logout', checkCsrf, (req, res) => {
   req.session = null;
@@ -155,6 +159,29 @@ app.get('/healthz', async (req, res) => {
 });
 
 // ---------- pages ----------
+// ---------- about & user agreement (public) ----------
+app.get('/terms', (req, res) => res.render('terms', { title: 'User Agreement' }));
+
+app.get('/about', async (req, res) => {
+  const found = reviews.ADMIN_EMAILS.length ? await db.all('SELECT email, name FROM users WHERE lower(email) = ANY($1)', [reviews.ADMIN_EMAILS]) : [];
+  const admins = reviews.ADMIN_EMAILS.map((e) => found.find((u) => u.email.toLowerCase() === e) || { email: e, name: null });
+  res.render('about', { title: 'About', admins });
+});
+
+// People who signed up before the agreement existed (or before it changed) agree here once.
+app.get('/agree', (req, res) => {
+  if (!req.user) return res.redirect('/login');
+  if (req.user.terms_version === TERMS_VERSION) return res.redirect(safeNext(req.query.next));
+  res.render('agree', { title: 'User Agreement', next: safeNext(req.query.next) });
+});
+
+app.post('/agree', checkCsrf, async (req, res) => {
+  if (!req.user) return res.redirect('/login');
+  if (!req.body.agree) { flash(req, 'Please tick the box to agree before continuing.', 'err'); return res.redirect('/agree?next=' + encodeURIComponent(safeNext(req.body.next))); }
+  await db.all('UPDATE users SET terms_version = $1, terms_agreed_at = now() WHERE id = $2', [TERMS_VERSION, req.user.id]);
+  res.redirect(req.user.name ? safeNext(req.body.next) : '/profile?welcome=1');
+});
+
 app.get('/', (req, res) => {
   if (req.user) return res.redirect('/browse');
   res.render('home', { title: 'Tiger Closet' });

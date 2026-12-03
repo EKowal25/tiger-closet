@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<section class="card" style="max-width: 760px; margin: 24px auto;">
+  <h1><%= user.terms_version ? 'We updated the User Agreement' : 'One quick thing' %></h1>
+  <p>Before you continue, please read and agree to the Tiger Closet User Agreement. It covers returning dresses, deposits and what happens if a dress is damaged.</p>
+  <div class="terms-scroll"><%- include('partials/terms-body') %></div>
+  <form method="post" action="/agree" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label class="check"><input type="checkbox" name="agree" required> <span>I have read and agree to the User Agreement.</span></label>
+    <button class="btn big">I agree</button>
+  </form>
+  <form method="post" action="/logout" class="links"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link accent">Log out instead</button></form>
+</section>
+<%- include('partials/footer') %>

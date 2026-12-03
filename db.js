@@ -84,6 +84,9 @@ UPDATE requests SET offer_deposit = (terms = 'deposit'), offer_dryclean = (terms
   WHERE terms IS NOT NULL;
 ALTER TABLE users    ADD COLUMN IF NOT EXISTS notify_email BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE users    ADD COLUMN IF NOT EXISTS venmo TEXT;
+-- Which version of the User Agreement each person agreed to, and when.
+ALTER TABLE users    ADD COLUMN IF NOT EXISTS terms_version TEXT;
+ALTER TABLE users    ADD COLUMN IF NOT EXISTS terms_agreed_at TIMESTAMPTZ;
 
 -- Condition and (estimated or owner-entered) retail price, used to suggest deposits and rental prices.
 ALTER TABLE dresses  ADD COLUMN IF NOT EXISTS condition        TEXT;
