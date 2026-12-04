@@ -7,7 +7,9 @@
     r.offer_dryclean ? 'will dry clean before returning' : null,
     r.offer_swap ? `swap for "${r.swap_title || 'a dress'}"` : null,
   ].filter(Boolean).join(' + ').replace(/^./, c => c.toUpperCase());
-  const contact = (email, phone, venmo) => `${email}${phone ? ' · ' + phone : ''}${venmo ? ' · Venmo @' + venmo : ''}`;
+  const fmtPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); const t = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+    return t.length === 10 ? t.slice(0, 3) + '-' + t.slice(3, 6) + '-' + t.slice(6) : p; };
+  const contact = (email, phone, venmo) => `${email}${phone ? ' · ' + fmtPhone(phone) : ''}${venmo ? ' · Venmo @' + venmo : ''}`;
   const payText = (r) => [r.offer_fee ? 'the $' + r.fee_amount + ' rental fee' : null, r.offer_deposit ? 'the $' + r.deposit_amount + ' deposit' : null].filter(Boolean).join(' and ');
   const statusLabel = (s) => ({ countered: 'counter offer', completed: 'traded' })[s] || s;
 %>
@@ -17,11 +19,15 @@
      if (done.includes(x.status)) { %><a class="btn ghost sm" href="/review/<%= kind %>/<%= x.id %>"><%= reviewed[kind].includes(x.id) ? 'Edit my review' : '★ Leave a review' %></a><% }
      if (open.includes(x.status)) { %><a class="btn ghost sm danger" href="/report/<%= kind %>/<%= x.id %>">Report a problem</a><% }
    }; %>
-<h1>My closet</h1>
+<div class="pagehead">
+  <h1><%= history ? 'History' : 'My closet' %></h1>
+  <% if (history) { %><a class="btn ghost" href="/closet">← Back to My closet</a><% } else { %><a class="btn ghost" href="/closet/history">History<%= historyCount ? ' (' + historyCount + ')' : '' %></a><% } %>
+</div>
+<% if (history) { %><p class="muted">Finished deals you've reviewed, plus declined and cancelled ones. You can still edit your review or report a problem here.</p><% } %>
 
 <section id="received">
   <h2>Requests for my dresses</h2>
-  <% if (!received.length) { %><p class="muted">No requests yet.</p><% } %>
+  <% if (!received.length) { %><p class="muted"><%= history ? 'Nothing here yet.' : 'No requests yet.' %></p><% } %>
   <% received.forEach(r => { %>
     <div class="req card">
       <div>
@@ -52,7 +58,7 @@
 
 <section id="sent">
   <h2>My requests</h2>
-  <% if (!sent.length) { %><p class="muted">You haven't requested any dresses yet. <a href="/browse">Browse</a></p><% } %>
+  <% if (!sent.length) { %><p class="muted"><% if (history) { %>Nothing here yet.<% } else { %>No open requests. <a href="/browse">Browse</a><% } %></p><% } %>
   <% sent.forEach(r => { %>
     <div class="req card">
       <div>
@@ -98,7 +104,7 @@
 %>
 <section id="trades-received">
   <h2>Trade offers for my dresses</h2>
-  <% if (!tradesReceived.length) { %><p class="muted">No trade offers yet. Mark a dress "Up for trade" to get offers.</p><% } %>
+  <% if (!tradesReceived.length) { %><p class="muted"><%= history ? 'Nothing here yet.' : 'No open trade offers. Mark a dress "Up for trade" to get offers.' %></p><% } %>
   <% tradesReceived.forEach(t => { %>
     <div class="req card">
       <div>
@@ -126,7 +132,7 @@
 
 <section id="trades-sent">
   <h2>My trade offers</h2>
-  <% if (!tradesSent.length) { %><p class="muted">You haven't offered any trades. See what's <a href="/swaps">up for trade</a>.</p><% } %>
+  <% if (!tradesSent.length) { %><p class="muted"><% if (history) { %>Nothing here yet.<% } else { %>No open trade offers. See what's <a href="/swaps">up for trade</a>.<% } %></p><% } %>
   <% tradesSent.forEach(t => { %>
     <div class="req card">
       <div>
@@ -150,6 +156,7 @@
   <% }) %>
 </section>
 
+<% if (!history) { %>
 <section>
   <div class="pagehead"><h2>My listings</h2><a class="btn" href="/dresses/new">+ Post a dress</a></div>
   <% if (!listings.length) { %><p class="muted">You haven't posted any dresses yet.</p><% } %>
@@ -170,4 +177,5 @@
     <% }) %>
   </div>
 </section>
+<% } %>
 <%- include('partials/footer') %>
