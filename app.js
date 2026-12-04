@@ -540,10 +540,16 @@ app.post('/requests/:id/:action', requireAuth, checkCsrf, async (req, res) => {
   const messages = {
     accept: [r.borrower_id, { subject: `Accepted: you can borrow ${r.dress_title}`, lines: [`${who(req.user)} accepted your request for ${r.dress_title}!`, 'Their contact info is now in your closet so you can arrange pickup.'], link: '/closet#sent', button: 'See contact info' }],
     decline: [r.borrower_id, { subject: `Request declined: ${r.dress_title}`, lines: [`${who(req.user)} can't lend ${r.dress_title} this time.`, 'There are plenty more dresses to browse.'], link: '/browse', button: 'Browse dresses' }],
-    cancel: [r.owner_id, { subject: `Request cancelled: ${r.dress_title}`, lines: [`${who(req.user)} cancelled their request for your ${r.dress_title}.`], link: '/closet#received' }],
+    cancel: [r.owner_id, r.status === 'accepted'
+      ? { subject: `Request cancelled: ${r.dress_title}`, lines: [`${who(req.user)} cancelled their accepted request for your ${r.dress_title}.`], link: '/closet#received' }
+      : { subject: `Request withdrawn: ${r.dress_title}`, lines: [`${who(req.user)} withdrew their request for your ${r.dress_title}. They may send a new one.`], link: '/closet#received' }],
     returned: [r.borrower_id, { subject: `Return confirmed: ${r.dress_title}`, lines: [`${who(req.user)} marked ${r.dress_title} as returned. Thanks for borrowing!`], link: '/closet#sent' }],
   };
   if (messages[action]) await notify(...messages[action]);
+  if (action === 'cancel') {
+    flash(req, r.status === 'accepted' ? 'Request cancelled.' : 'Offer withdrawn. You can make a new offer on this dress anytime.');
+    if (req.body.back === 'dress') return res.redirect(`/dresses/${r.dress_id}#reqForm`);
+  }
   res.redirect(back);
 });
 
@@ -662,7 +668,12 @@ app.post('/trades/:id/:action', requireAuth, checkCsrf, async (req, res) => {
     await notify(t.offerer_id, { subject: `Trade offer declined: ${t.dress_title}`, lines: [`${who(req.user)} declined your trade offer for ${t.dress_title}.`], link: '/swaps', button: 'See what’s up for trade' });
   } else if (action === 'cancel' && (isOfferer ? ['pending', 'countered', 'accepted'] : ['accepted']).includes(t.status)) {
     await db.all(`UPDATE trades SET status = 'cancelled', updated_at = now() WHERE id = $1`, [t.id]);
-    await notify(isOwner ? t.offerer_id : t.owner_id, { subject: `Trade called off: ${t.dress_title}`, lines: [`${who(req.user)} called off the trade for ${t.dress_title}.`], link: isOwner ? '/closet#trades-sent' : '/closet#trades-received' });
+    const withdrawn = isOfferer && t.status !== 'accepted';
+    await notify(isOwner ? t.offerer_id : t.owner_id, withdrawn
+      ? { subject: `Trade offer withdrawn: ${t.dress_title}`, lines: [`${who(req.user)} withdrew their trade offer for your ${t.dress_title}. They may send a new one.`], link: '/closet#trades-received' }
+      : { subject: `Trade called off: ${t.dress_title}`, lines: [`${who(req.user)} called off the trade for ${t.dress_title}.`], link: isOwner ? '/closet#trades-sent' : '/closet#trades-received' });
+    flash(req, withdrawn ? 'Trade offer withdrawn. You can make a new offer on this dress anytime.' : 'Trade called off.');
+    if (withdrawn && req.body.back === 'dress') return res.redirect(`/dresses/${t.dress_id}#trade`);
   } else if (action === 'confirm' && t.status === 'accepted') {
     const done = await db.tx(async (q) => {
       const [row] = await q(`UPDATE trades SET ${isOwner ? 'owner_confirmed' : 'offerer_confirmed'} = true, updated_at = now()
