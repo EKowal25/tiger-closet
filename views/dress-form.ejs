@@ -11,6 +11,30 @@
     <% if (!editing) { %>
       <label>Photos (up to 6; the first one is the cover) <input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/heic" multiple required id="photos"></label>
       <div id="preview" class="preview"></div>
+      <div class="cleanbox" id="cleanBox" hidden>
+        <div class="cleanhead"><strong>✨ Clean photo</strong> <span class="muted">Make a version with just the dress on a plain background, so it stands out.</span></div>
+        <div class="cleanrow">
+          <label>Photo <select id="cleanSrc"></select></label>
+          <label>Background
+            <select id="cleanBg">
+              <option value="auto">Auto (whatever makes it pop)</option>
+              <option value="white">White</option>
+              <option value="black">Black</option>
+            </select>
+          </label>
+          <button type="button" class="btn ghost" id="cleanGo">Make clean photo</button>
+        </div>
+        <small class="muted">Works best when the dress is on a hanger, mannequin or laid flat. If someone is wearing it, they'll stay in the photo. The first time downloads about 45 MB, so Wi-Fi is best.</small>
+        <p class="muted" id="cleanStatus" aria-live="polite"></p>
+        <div class="cleanresult" id="cleanResult" hidden>
+          <img id="cleanImg" alt="Clean version of your photo">
+          <div class="actions">
+            <button type="button" class="btn" id="cleanCover">Use as cover photo</button>
+            <button type="button" class="btn ghost" id="cleanExtra">Add as extra photo</button>
+            <button type="button" class="btn ghost" id="cleanToss">Discard</button>
+          </div>
+        </div>
+      </div>
     <% } %>
     <label>Title <input name="title" required maxlength="100" placeholder="Emerald satin slip dress" value="<%= v('title') %>"></label>
     <div class="row">
@@ -83,6 +107,48 @@
     if (!document.querySelector('input[name=events]:checked') && !typed) stop('Pick at least one event this dress works best for.');
   }, true);
 </script>
+<script type="module">
+  // Clean photo: loaded only when someone clicks the button.
+  const box = document.getElementById('cleanBox');
+  if (box && window.TCPhotos) {
+    const el = (id) => document.getElementById(id);
+    const src = el('cleanSrc'), status = el('cleanStatus'), result = el('cleanResult'), img = el('cleanImg'), go = el('cleanGo');
+    let made = null;
+    const refresh = () => {
+      const list = window.TCPhotos.list();
+      box.hidden = !list.length;
+      const keep = src.value;
+      src.innerHTML = list.map((f, i) => `<option value="${i}">Photo ${i + 1}${i === 0 ? ' (cover)' : ''}</option>`).join('');
+      if (keep && Number(keep) < list.length) src.value = keep;
+    };
+    document.addEventListener('photos-changed', refresh); refresh();
+    go.addEventListener('click', async () => {
+      const file = window.TCPhotos.list()[Number(src.value)];
+      if (!file) return;
+      go.disabled = true; result.hidden = true; status.textContent = 'Getting started…';
+      try {
+        const { makeCleanPhoto } = await import('/cleanphoto.js');
+        made = await makeCleanPhoto(file, { background: el('cleanBg').value, onStatus: (t) => { status.textContent = t; } });
+        img.src = URL.createObjectURL(made.file);
+        status.textContent = `Done! Here it is on a ${made.background} background.`;
+        result.hidden = false;
+      } catch (e) {
+        console.error(e);
+        status.textContent = e.message && !/fetch|network|import/i.test(e.message)
+          ? e.message : "Sorry, the clean photo didn't work on this device. Your original photos are still fine.";
+      } finally { go.disabled = false; }
+    });
+    const use = (asCover) => {
+      if (!made) return;
+      if (!window.TCPhotos.add(made.file, asCover)) { status.textContent = 'You already have 6 photos. Remove one first, or use this as the cover.'; return; }
+      status.textContent = asCover ? 'Added as your cover photo.' : 'Added to your photos.';
+      result.hidden = true; made = null;
+    };
+    el('cleanCover').addEventListener('click', () => use(true));
+    el('cleanExtra').addEventListener('click', () => use(false));
+    el('cleanToss').addEventListener('click', () => { result.hidden = true; made = null; status.textContent = ''; });
+  }
+</script>
 <script src="/pricing.js"></script>
 <script>
   // Live price estimate → suggested deposit and rental price. Fills the boxes until the owner types their own number.
@@ -140,7 +206,15 @@
     let picked = [];                                   // photos chosen so far, across several picks
     input.required = false;                            // we check "at least one photo" ourselves
 
+    window.TCPhotos = {
+      list: () => picked,
+      add(file, asCover) {
+        if (picked.length >= MAX_PHOTOS) { if (!asCover) return false; picked.pop(); }
+        asCover ? picked.unshift(file) : picked.push(file); render(); return true;
+      },
+    };
     function render() {
+      document.dispatchEvent(new CustomEvent('photos-changed'));
       preview.innerHTML = '';
       picked.forEach((f, i) => {
         const box = document.createElement('div'); box.className = 'thumb';
