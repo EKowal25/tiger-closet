@@ -26,7 +26,7 @@ if (IS_PROD && !process.env.SESSION_SECRET) {
 const SIZES = ['00', '0', '2', '4', '6', '8', '10', '12', '14', '16', '18+', 'XS', 'S', 'M', 'L', 'XL'];
 const LENGTHS = ['Mini', 'Knee', 'Midi', 'Tea', 'Floor-length'];
 // Bump this when the User Agreement changes; everyone is asked to agree again at their next visit.
-const TERMS_VERSION = '2026-12-03';
+const TERMS_VERSION = '2026-12-04';
 const EVENTS = ['Formal / black tie', 'Semi-formal', 'Eating club formal', 'Lawnparties', 'Date night / dinner', 'Wedding guest', 'Graduation / Reunions', 'Themed party', 'Cocktail party'];
 const COLLEGES = ['Butler', 'Forbes', 'Mathey', 'New College West', 'Rockefeller', 'Whitman', 'Yeh', 'Upperclass / Independent', 'Grad'];
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic' };
@@ -705,7 +705,7 @@ app.get('/swaps', requireAuth, async (req, res) => {
   res.render('swaps', { title: 'Swap', forTrade, forSwap, myCount });
 });
 
-app.get('/closet', requireAuth, async (req, res) => {
+app.get(['/closet', '/closet/history'], requireAuth, async (req, res) => {
   const listings = await attachPhotos(await db.all('SELECT * FROM dresses WHERE owner_id = $1 ORDER BY created_at DESC', [req.user.id]));
   const base = `
     SELECT r.*, d.title AS dress_title, d.owner_id AS owner_id, sd.title AS swap_title,
@@ -739,10 +739,17 @@ app.get('/closet', requireAuth, async (req, res) => {
   for (const t of trades) t.counterItems = ((t.counter && t.counter.dress_ids) || []).map((id) => counterDresses.find((d) => d.id === id) || { id, title: '(no longer listed)' });
   const mine = await db.all('SELECT request_id, trade_id FROM reviews WHERE reviewer_id = $1', [req.user.id]);
   const reviewed = { request: mine.map((m) => m.request_id).filter(Boolean), trade: mine.map((m) => m.trade_id).filter(Boolean) };
+  // A deal is "closed" once it is declined or cancelled, or finished and reviewed by you. Closed deals move to History.
+  const closed = (kind, x) => ['declined', 'cancelled'].includes(x.status)
+    || ((kind === 'request' ? x.status === 'returned' : x.status === 'completed') && reviewed[kind].includes(x.id));
+  const history = req.path === '/closet/history';
+  const pick = (kind, list) => list.filter((x) => closed(kind, x) === history);
+  const tr = trades.filter((t) => t.owner_id === req.user.id), ts = trades.filter((t) => t.offerer_id === req.user.id);
   res.render('closet', {
-    title: 'My closet', listings, received, sent, reviewed,
-    tradesReceived: trades.filter((t) => t.owner_id === req.user.id),
-    tradesSent: trades.filter((t) => t.offerer_id === req.user.id),
+    title: history ? 'History' : 'My closet', history, listings, reviewed,
+    received: pick('request', received), sent: pick('request', sent),
+    tradesReceived: pick('trade', tr), tradesSent: pick('trade', ts),
+    historyCount: [...received, ...sent].filter((x) => closed('request', x)).length + trades.filter((x) => closed('trade', x)).length,
   });
 });
 

@@ -22,7 +22,7 @@
       </div>
     </div>
     <label>Comment (optional) <textarea name="comment" rows="3" maxlength="1000" placeholder="Anything other students should know?"><%= existing ? existing.comment : '' %></textarea></label>
-    <small class="muted">Reviews are public on their profile, with your name. For serious problems (like a dress that wasn't returned), <a href="/report/<%= deal.kind %>/<%= deal.id %>">report it privately</a> to the Tiger Closet team as well.</small>
+    <small class="muted">Once you've reviewed a finished deal, it moves to your <a href="/closet/history">History</a>. Reviews are public on their profile, with your name. For serious problems (like a dress that wasn't returned), <a href="/report/<%= deal.kind %>/<%= deal.id %>">report it privately</a> to the Tiger Closet team as well.</small>
     <button class="btn big"><%= existing ? 'Update review' : 'Post review' %></button>
     <a class="links" href="/closet">Cancel</a>
   </form>
