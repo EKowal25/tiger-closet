@@ -81,8 +81,11 @@
           <form method="post" action="/requests/<%= r.id %>/decline-counter"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Decline</button></form>
         <% } %>
         <% dealLinks('request', r) %>
-        <% if (['pending','accepted'].includes(r.status)) { %>
-          <form method="post" action="/requests/<%= r.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Cancel</button></form>
+        <% if (['pending','countered'].includes(r.status)) { %>
+          <form method="post" action="/requests/<%= r.id %>/cancel" onsubmit="return confirm('Withdraw your offer for <%= r.dress_title.replace(/['\\]/g, '') %>? You can make a new one afterwards.')"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="dress"><button class="btn ghost">Withdraw offer</button></form>
+        <% } %>
+        <% if (r.status === 'accepted') { %>
+          <form method="post" action="/requests/<%= r.id %>/cancel" onsubmit="return confirm('Cancel this accepted request? The owner will be notified.')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Cancel</button></form>
         <% } %>
       </div>
     </div>
@@ -149,7 +152,12 @@
       <div class="actions">
         <% if (t.status === 'accepted') { confirmBox(t, t.offerer_confirmed, t.owner_confirmed); } %>
         <% if (t.status === 'countered') { tradeAct(t, 'accept-counter', 'Accept counter', ''); tradeAct(t, 'decline-counter', 'Decline', 'ghost'); } %>
-        <% if (['pending','accepted'].includes(t.status)) { tradeAct(t, 'cancel', 'Cancel', 'ghost'); } %>
+        <% if (['pending','countered'].includes(t.status)) { %>
+          <form method="post" action="/trades/<%= t.id %>/cancel" onsubmit="return confirm('Withdraw your trade offer? You can make a new one afterwards.')"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="dress"><button class="btn ghost">Withdraw offer</button></form>
+        <% } %>
+        <% if (t.status === 'accepted') { %>
+          <form method="post" action="/trades/<%= t.id %>/cancel" onsubmit="return confirm('Call off this accepted trade? The owner will be notified.')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Call off</button></form>
+        <% } %>
         <% dealLinks('trade', t) %>
       </div>
     </div>
