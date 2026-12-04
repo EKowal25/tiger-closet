@@ -26,7 +26,7 @@ if (IS_PROD && !process.env.SESSION_SECRET) {
 const SIZES = ['00', '0', '2', '4', '6', '8', '10', '12', '14', '16', '18+', 'XS', 'S', 'M', 'L', 'XL'];
 const LENGTHS = ['Mini', 'Knee', 'Midi', 'Tea', 'Floor-length'];
 // Bump this when the User Agreement changes; everyone is asked to agree again at their next visit.
-const TERMS_VERSION = '2026-12-04';
+const TERMS_VERSION = '2026-12-05';
 const EVENTS = ['Formal / black tie', 'Semi-formal', 'Eating club formal', 'Lawnparties', 'Date night / dinner', 'Wedding guest', 'Graduation / Reunions', 'Themed party', 'Cocktail party'];
 const COLLEGES = ['Butler', 'Forbes', 'Mathey', 'New College West', 'Rockefeller', 'Whitman', 'Yeh', 'Upperclass / Independent', 'Grad'];
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic' };
